@@ -1,0 +1,23 @@
+{
+  "name": "slideman",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "deploy": "vite build && wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@fontsource/space-mono": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  }
+}
