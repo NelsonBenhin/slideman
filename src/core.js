@@ -61,7 +61,7 @@ export function toast(msg) {
 /* ---------- Data ---------- */
 export async function loadData() {
   const [m, c] = await Promise.all([
-    db.from('materials').select('*, profiles(full_name)').order('created_at', { ascending: false }).limit(1000),
+    db.from('materials').select('*, profiles!materials_owner_fkey(full_name)').order('created_at', { ascending: false }).limit(1000),
     db.from('courses').select('*').order('code'),
   ]);
   if (m.error || c.error) throw m.error || c.error;
