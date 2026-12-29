@@ -22,10 +22,12 @@ function details(form) {
   };
 }
 
+const LIMIT = 'You have added a lot in a short time. Please try again later.';
+
 async function addCourse(code, level) {
   if (state.courses.some((c) => c.code === code)) return;
   const { error } = await db.from('courses').insert({ code, name: code, level: level && level <= 400 ? level : null });
-  if (error && error.code !== '23505') throw new Error('Only verified UG students can upload.');
+  if (error && error.code !== '23505') throw new Error(error.message === 'rate_limit' ? LIMIT : 'Only verified UG students can upload.');
 }
 
 export async function saveEdit(form) {
@@ -122,7 +124,7 @@ export async function uploadFile(form) {
     const { data: row, error } = await db.from('materials')
       .insert({ ...data, file_path: path, file_ext: ext.toUpperCase(), file_size: file.size, page_count: pages, preview_count: count })
       .select('id').single();
-    if (error) throw new Error('The file was not published. Try again.');
+    if (error) throw new Error(error.message === 'rate_limit' ? LIMIT : 'The file was not published. Try again.');
     return row.id;
   } catch (e) {
     for (const [bucket, name] of done) await db.storage.from(bucket).remove([name]);

@@ -189,7 +189,7 @@ const forms = {
   async report(form) {
     const { error } = await db.from('reports').insert({ material_id: form.dataset.id, reason: form.reason.value.trim() });
     overlay.innerHTML = '';
-    toast(!error ? 'Thank you. Your report was sent.' : error.code === '23505' ? 'You already reported this file.' : 'The report was not sent. Try again.');
+    toast(!error ? 'Thank you. Your report was sent.' : error.message === 'rate_limit' ? 'You have sent many reports. Please try again later.' : error.code === '23505' ? 'You already reported this file.' : 'The report was not sent. Try again.');
   },
   async password(form) {
     const { error } = await db.auth.updateUser({ password: form.password.value });

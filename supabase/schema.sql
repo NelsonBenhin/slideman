@@ -35,11 +35,14 @@ create trigger on_new_user after insert on auth.users for each row execute funct
 create table public.courses (
   code text primary key check (code ~ '^[A-Z]{3,5} [0-9]{3}$'),
   name text not null check (char_length(name) between 1 and 80),
-  level int check (level in (100,200,300,400,500,600)));
+  level int check (level in (100,200,300,400)));
 insert into public.courses values
- ('DCIT 204','Data Structures',200),('MATH 102','Calculus II',100),('PHY 105','Mechanics',100),
- ('ENG 111','Communication in English',100),('BIO 101','Cell Biology',100),('ACC 101','Financial Accounting',100),
- ('CHEM 101','General Chemistry',100),('ECON 101','Principles of Economics',100),('DCIT 205','Digital Logic',200);
+ ('UGRC 110','Academic Writing I',100),('UGRC 150','Critical Thinking and Practical Reasoning',100),
+ ('DCIT 101','Introduction to Computer Science',100),('DCIT 103','Office Productivity Tools',100),('DCIT 104','Programming Fundamentals',100),
+ ('MATH 121','Algebra and Trigonometry',100),('MATH 122','Calculus I',100),('ECON 101','Introduction to Economics I',100),
+ ('UGBS 101','Introduction to Business Administration',100),('UGBS 104','Principles of Management',100),
+ ('PHYS 143','Mechanics and Thermal Physics',100),('ABCS 101','Introductory Animal Biology',100),
+ ('DCIT 201','Programming I',200),('DCIT 204','Data Structures and Algorithms',200),('DCIT 205','Multimedia and Web Design',200);
 
 create table public.materials (
   id uuid primary key default gen_random_uuid(),
@@ -47,7 +50,7 @@ create table public.materials (
   course_code text not null references public.courses,
   title text not null check (char_length(title) between 3 and 140),
   type text not null check (type in ('Slides','Past questions','Notes','Diagrams')),
-  level int check (level in (100,200,300,400,500,600)),
+  level int check (level in (100,200,300,400)),
   description text not null default '' check (char_length(description) <= 1000),
   file_path text not null unique,
   file_ext text not null check (file_ext in ('PDF','DOCX','PPTX','PNG','XLSX')),
@@ -140,3 +143,39 @@ insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types) 
 create policy member_read on storage.objects for select to authenticated using (bucket_id in ('materials','previews') and (select private.is_member()));
 create policy member_upload on storage.objects for insert to authenticated with check (bucket_id in ('materials','previews') and (storage.foldername(name))[1]=(select auth.uid())::text and (select private.is_member()));
 create policy owner_delete on storage.objects for delete to authenticated using (bucket_id in ('materials','previews') and (storage.foldername(name))[1]=(select auth.uid())::text);
+
+-- Upload, report and course limits (migration levels_and_rate_limits).
+create function private.is_admin() returns boolean language sql stable security definer set search_path='' as $$
+  select exists(select 1 from auth.users u join private.admins a on a.email = lower(u.email) where u.id = (select auth.uid())) $$;
+create table private.action_log (
+  user_id uuid not null references auth.users on delete cascade,
+  action text not null,
+  created_at timestamptz not null default now());
+create index on private.action_log (user_id, action, created_at);
+alter table private.action_log enable row level security;
+create function private.rate_limit() returns trigger language plpgsql security definer set search_path='' as $$
+declare uid uuid := (select auth.uid()); hourly int := tg_argv[0]::int; daily int := tg_argv[1]::int;
+begin
+  if uid is null or private.is_admin() then return new; end if;
+  perform pg_advisory_xact_lock(hashtextextended(uid::text || tg_table_name, 0));
+  delete from private.action_log where user_id=uid and created_at < now() - interval '1 day';
+  if (select count(*) from private.action_log where user_id=uid and action=tg_table_name and created_at > now() - interval '1 hour') >= hourly
+     or (select count(*) from private.action_log where user_id=uid and action=tg_table_name) >= daily then
+    raise exception 'rate_limit' using errcode='P0001';
+  end if;
+  insert into private.action_log(user_id, action) values (uid, tg_table_name);
+  return new;
+end $$;
+revoke execute on function private.rate_limit() from public;
+revoke execute on function private.is_admin() from public;
+create trigger limit_materials before insert on public.materials for each row execute function private.rate_limit('10','30');
+create trigger limit_reports before insert on public.reports for each row execute function private.rate_limit('5','15');
+create trigger limit_courses before insert on public.courses for each row execute function private.rate_limit('5','10');
+create function private.can_store(bucket text) returns boolean language sql stable security definer set search_path='' as $$
+  select private.is_admin() or (select count(*) from storage.objects o
+    where o.bucket_id = bucket and o.name like (select auth.uid())::text || '/%' and o.created_at > now() - interval '1 day')
+    < case when bucket = 'materials' then 30 else 120 end $$;
+revoke execute on function private.can_store(text) from public;
+grant execute on function private.can_store(text) to authenticated;
+drop policy member_upload on storage.objects;
+create policy member_upload on storage.objects for insert to authenticated with check (bucket_id in ('materials','previews') and (storage.foldername(name))[1]=(select auth.uid())::text and (select private.is_member()) and private.can_store(bucket_id));
