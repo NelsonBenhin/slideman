@@ -6,6 +6,7 @@ import './style.css';
 import { db, state, html, toast, loadData, setSession, SUPABASE_URL, SUPABASE_KEY } from './core.js';
 import { nav, footer, menu, gate, popup } from './ui.js';
 import * as pages from './pages.js';
+import * as info from './info.js';
 import { uploadFile, saveEdit } from './upload.js';
 
 const app = document.getElementById('app');
@@ -21,11 +22,15 @@ export function go(url, replace = false) {
   render(true);
 }
 
+// A badly typed address must show "Page not found", not stop the site.
+const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return ''; } };
+
 function view(path, params) {
   if (path === '/') return pages.landing();
+  if (Object.hasOwn(info.routes, path)) return info.routes[path]();
   if (path === '/explore') return pages.explore(params, filtersOpen);
   if (path === '/courses') return pages.courses(params);
-  if (path.startsWith('/courses/')) return pages.course(decodeURIComponent(path.slice(9)), params);
+  if (path.startsWith('/courses/')) return pages.course(safeDecode(path.slice(9)), params);
   if (path.startsWith('/m/')) return pages.doc(path.slice(3));
   if (path === '/signup' || path === '/login') {
     if (state.user) { history.replaceState(null, '', '/profile'); return pages.profile(false); }
@@ -204,13 +209,13 @@ const forms = {
 
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a[href]');
-  if (link && link.origin === location.origin && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+  if (link && link.origin === location.origin && link.target !== '_blank' && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
     e.preventDefault();
     if (!busy) go(link.pathname + link.search + link.hash);
     return;
   }
   const el = e.target.closest('[data-action]');
-  if (el && !el.disabled) actions[el.dataset.action]?.(el, e);
+  if (el && !el.disabled) Promise.resolve(actions[el.dataset.action]?.(el, e)).catch(oops);
 });
 
 document.addEventListener('submit', async (e) => {
@@ -251,6 +256,10 @@ document.addEventListener('keydown', (e) => {
 });
 window.addEventListener('popstate', () => { overlay.innerHTML = ''; render(true); });
 window.addEventListener('beforeunload', (e) => { if (busy) e.preventDefault(); });
+
+// Last safety net: tell the person instead of failing silently.
+function oops() { toast('Something went wrong. Check your connection and try again.'); }
+window.addEventListener('unhandledrejection', oops);
 
 /* ---------- Start ---------- */
 const back = new URLSearchParams(location.search + '&' + location.hash.slice(1));

@@ -24,7 +24,7 @@ function details(form) {
 
 async function addCourse(code, level) {
   if (state.courses.some((c) => c.code === code)) return;
-  const { error } = await db.from('courses').insert({ code, name: code, level: level && level <= 600 ? level : null });
+  const { error } = await db.from('courses').insert({ code, name: code, level: level && level <= 400 ? level : null });
   if (error && error.code !== '23505') throw new Error('Only verified UG students can upload.');
 }
 

@@ -40,8 +40,8 @@ export const footer = () => html`
       <p class="mt-3 max-w-[300px] text-xs text-line">Course materials, shared by students, for students.</p>
       <p class="mt-3 text-[11px] text-faint">© 2026 SlideMan</p></div>
     ${col('EXPLORE', [['Browse courses', '/courses'], ['Recent uploads', '/explore'], ['Upload a slide', '/upload']])}
-    ${col('SUPPORT', [['How it works', '/#how'], ['Upload guidelines'], ['Report a file', '/explore']])}
-    ${col('ABOUT', [['About SlideMan'], ['Contact'], ['Privacy']])}
+    ${col('SUPPORT', [['How it works', '/#how'], ['Upload guidelines', '/guidelines'], ['Report a file', '/explore']])}
+    ${col('ABOUT', [['About SlideMan', '/about'], ['Contact', '/contact'], ['Privacy', '/privacy']])}
   </div>
 </footer>`;
 

@@ -39,5 +39,4 @@ Never put the client secret in this repository or in a chat.
 ## Not done yet
 
 - Email and password sign-up needs a custom email (SMTP) service in Supabase. Until then, use Google.
-- Upload guidelines, About, Contact and Privacy pages need wording from the owner.
 - Free Supabase projects pause after a week without activity; restore them in the dashboard.

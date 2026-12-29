@@ -64,7 +64,7 @@ export function explore(params, filtersOpen) {
       <aside class="card ${filtersOpen ? 'flex' : 'hidden'} w-full shrink-0 flex-col gap-6 p-6 md:flex md:w-[264px]">
         ${group('COURSE', 'course', courseOptions.map((c) => [c, c]), cs)}
         ${group('FILE TYPE', 'file', ['PDF', 'DOCX', 'PPTX', 'PNG', 'XLSX'].map((x) => [x, x]), fs)}
-        ${group('LEVEL', 'level', ['100', '200', '300', '400'].map((x) => [x, `${x} level`]), ls)}
+        ${group('LEVEL', 'level', ['100', '200', '300', '400'].map((x) => [x, `Level ${x}`]), ls)}
       </aside>
       <div class="flex min-w-0 flex-1 flex-col gap-4">${!list.length
         ? message('search', 'No files found', 'Try another course code, or be the first to share one.', 'Upload a file', '/upload')
@@ -92,7 +92,7 @@ export function course(code, params) {
   const all = state.materials.filter((m) => m.course_code === code);
   const list = all.filter((m) => !type || m.type === type);
   return content(html`<p class="meta">COURSES / ${c.code}</p><h1 class="h1">${c.name}</h1>
-    <p class="sub">${c.code} · ${plural(all.length, 'file')}${c.level && ` · ${c.level} level`}</p>
+    <p class="sub">${c.code} · ${plural(all.length, 'file')}${c.level && ` · Level ${c.level}`}</p>
     <div class="flex flex-wrap gap-2">${TYPES.slice(0, 4).map((t, i) => html`<button class="chip" data-action="type" data-value="${i ? t : ''}" aria-pressed="${type === (i ? t : '')}">${t}</button>`)}</div>
     ${list.length ? grid(list) : none()}`);
 }
@@ -131,7 +131,7 @@ export function doc(id) {
         <h3 class="text-[17px]">About this material</h3>
         <p class="sub whitespace-pre-line break-words">${m.description || 'No description was added.'}</p>
         <h3 class="mt-2 text-[17px]">What is inside</h3>
-        ${[pages ? `${pages} (${m.file_ext})` : `One ${m.file_ext} file`, `${m.type} for ${m.course_code}${m.level ? `, ${m.level} level` : ''}`, `Added on ${new Date(m.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`]
+        ${[pages ? `${pages} (${m.file_ext})` : `One ${m.file_ext} file`, `${m.type} for ${m.course_code}${m.level ? `, Level ${m.level}` : ''}`, `Added on ${new Date(m.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`]
           .map((t) => html`<p class="flex items-center gap-2 text-xs">${icon('check', 16)}${t}</p>`)}
       </div>
     </div>`);
@@ -148,12 +148,13 @@ export function auth(mode) {
       <h2 class="h2">${up ? 'Create your account' : 'Welcome back'}</h2>
       <p class="sub">${up ? 'Join to download, save and share materials.' : 'Log in to continue.'}</p>
       <button type="button" class="btn btn-secondary" data-action="google">Continue with Google</button>
+      <p class="meta text-center">By continuing with Google you accept the <a href="/guidelines" target="_blank" class="underline">upload guidelines</a> and <a href="/privacy" target="_blank" class="underline">privacy policy</a>.</p>
       <p class="meta text-center">or use your email</p>
       ${up && field('Full name', 'name', a`placeholder="Your name" autocomplete="name" required maxlength="80"`)}
       ${field('Email address', 'email', a`type="email" placeholder="you@st.ug.edu.gh" autocomplete="email" required`, '', up && 'Use your University of Ghana student email.')}
       ${field('Password', 'password', up ? a`type="password" placeholder="At least 8 characters" autocomplete="new-password" required minlength="8"` : a`type="password" placeholder="••••••••" autocomplete="current-password" required`)}
       <p class="hidden text-[11px] text-danger" data-error role="alert"></p>
-      <label class="flex items-center gap-2 text-xs"><input type="checkbox" class="box" name="tick" ${up ? 'required' : 'checked'}>${up ? 'I accept the upload guidelines' : 'Keep me logged in'}</label>
+      <label class="flex items-center gap-2 text-xs"><input type="checkbox" class="box" name="tick" ${up ? 'required' : 'checked'}><span>${up ? html`I accept the <a href="/guidelines" target="_blank" class="underline">upload guidelines</a> and <a href="/privacy" target="_blank" class="underline">privacy policy</a>` : 'Keep me logged in'}</span></label>
       <button class="btn btn-primary">${up ? 'Create account' : 'Log in'}</button>
       <a href="${up ? '/login' : '/signup'}" class="btn btn-ghost">${up ? 'I already have an account' : 'Create an account'}</a>
       ${!up && html`<button type="button" class="btn btn-ghost" data-action="forgot">Forgot password?</button>`}
@@ -173,12 +174,12 @@ export function upload(editing) {
       <div class="hidden h-2 w-60 overflow-hidden rounded-full bg-line" data-track role="progressbar" aria-label="Upload progress"><div class="h-full w-0 rounded-full bg-brand transition-[width] duration-300 motion-safe:animate-shimmer" data-bar></div></div>
     </div>`}
     ${field('Title', 'title', a`placeholder="e.g. Week 4 — Trees and heaps" required minlength="3" maxlength="140"`, m?.title)}
-    ${field('Course code', 'code', a`placeholder="e.g. DCIT 204" required list="codes"`, m?.course_code)}
+    ${field('Course code', 'code', a`placeholder="e.g. DCIT 204" required maxlength="10" list="codes"`, m?.course_code)}
     <datalist id="codes">${state.courses.map((c) => html`<option value="${c.code}">${c.name}</option>`)}</datalist>
     <fieldset><legend class="label">Material type</legend><div class="flex flex-wrap gap-2">${TYPES.slice(1).map((t) => html`
       <button type="button" class="chip" data-action="pick" data-value="${t}" aria-pressed="${(m?.type ?? 'Slides') === t}">${t}</button>`)}</div></fieldset>
     <div><label class="label" for="level">Level</label><select class="field" id="level" name="level"><option value="">Select a level</option>
-      ${[100, 200, 300, 400, 500, 600].map((l) => html`<option value="${l}" ${m?.level === l ? 'selected' : ''}>${l} level</option>`)}</select></div>
+      ${[100, 200, 300, 400].map((l) => html`<option value="${l}" ${m?.level === l ? 'selected' : ''}>Level ${l}</option>`)}</select></div>
     ${field('Description', 'description', a`placeholder="What does this file cover?" maxlength="1000"`, m?.description)}
     <label class="flex items-center gap-2 text-xs"><input type="checkbox" class="box" required ${m ? 'checked' : ''}>I have the right to share this</label>
     <p class="hidden text-[11px] text-danger" data-error role="alert"></p>
